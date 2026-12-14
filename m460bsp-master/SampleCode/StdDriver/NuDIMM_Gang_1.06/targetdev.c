@@ -134,28 +134,19 @@ int EraseAP(unsigned int addr_start, unsigned int size)
 {
     unsigned int u32Addr, u32Cmd, u32Size;
     int32_t i32Size;
-    uint32_t u32TimeOutCount = FMC_TIMEOUT_ERASE;
+    uint32_t u32TimeOutCount;
 
     u32Addr = addr_start;
     i32Size = (int32_t)size;
 
     while(i32Size > 0)
     {
-        if((size >= FMC_BANK_SIZE) && !(u32Addr & (FMC_BANK_SIZE - 1)))
-        {
-            u32Cmd = FMC_ISPCMD_BANK_ERASE;
-            u32Size = FMC_BANK_SIZE;
-        }
-        else if((size >= FMC_BLOCK_SIZE) && !(u32Addr & (FMC_BLOCK_SIZE - 1)))
-        {
-            u32Cmd = FMC_ISPCMD_BLOCK_ERASE;
-            u32Size = FMC_BLOCK_SIZE;
-        }
-        else
-        {
-            u32Cmd = FMC_ISPCMD_PAGE_ERASE;
-            u32Size = FMC_FLASH_PAGE_SIZE;
-        }
+        /* Page erase only: bank/block erase left everything after the first page of the
+         * Data Flash unerased, so every page is erased explicitly. */
+        u32Cmd = FMC_ISPCMD_PAGE_ERASE;
+        u32Size = FMC_FLASH_PAGE_SIZE;
+
+        u32TimeOutCount = FMC_TIMEOUT_ERASE;    /* time-out is per erase command, not cumulative */
 
         FMC->ISPCMD = u32Cmd;
         FMC->ISPADDR = u32Addr;
@@ -175,8 +166,7 @@ int EraseAP(unsigned int addr_start, unsigned int size)
         }
 
         u32Addr += u32Size;
-        size -= u32Size;
-        i32Size = (int32_t)size;
+        i32Size -= (int32_t)u32Size;
     }
 
     return 0;

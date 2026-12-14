@@ -1,0 +1,26 @@
+#Files
+*.uvgui.*
+*.uvguix.*
+*.log
+*.txt
+*.scvd
+*.dep
+*.ewt
+.clangd
+
+# Folders
+Obj/
+.settings/
+settings/
+lst/
+obj/
+Listings/
+Objects/
+Output/
+Release/
+.vs/
+out/
+build/
+.metadata/
+tmp/
+RTE/

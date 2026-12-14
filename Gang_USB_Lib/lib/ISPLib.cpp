@@ -47,20 +47,30 @@ unsigned int ISP_Read(io_handle_t* handle, unsigned char* pcBuffer, unsigned int
     unsigned int dwLength = 0;
     handle->bResendFlag = FALSE;
     if (handle->dev_open == FALSE) {
+        handle->bResendFlag = TRUE;
         return FALSE;
     }
     dwLength = handle->m_dev_io.read(dwMilliseconds, handle->ac_buffer);
     if (!dwLength) {
+        handle->bResendFlag = TRUE;
         return FALSE;
     }
-    usCheckSum = *((unsigned short*) & (handle->ac_buffer[1]));
+    if (dwLength < 5 || dwLength - 4 < szMaxLen) {
+        handle->bResendFlag = TRUE;
+        return FALSE;
+    }
+    memcpy(&usCheckSum, &handle->ac_buffer[1], sizeof(usCheckSum));
+    if (usCheckSum != handle->m_usCheckSum) {
+        handle->bResendFlag = TRUE;
+        return FALSE;
+    }
     if (bNum != NULL) {
-        memcpy(bNum, (unsigned char*) & (handle->ac_buffer[4]), 1);
+        memcpy(bNum, &handle->ac_buffer[4], 1);
     }
     if (ext != NULL) {
-        memcpy(ext, (unsigned char*) & (handle->ac_buffer[3]), 1);
+        memcpy(ext, &handle->ac_buffer[3], 1);
     }
-    if (dwLength >= 4 && usCheckSum == handle->m_usCheckSum) {
+    {
         if (szMaxLen > dwLength - 4) {
             szMaxLen = dwLength - 4;
         }
@@ -69,10 +79,7 @@ unsigned int ISP_Read(io_handle_t* handle, unsigned char* pcBuffer, unsigned int
             //printf("szMaxLen = %d", szMaxLen);
         }
         return TRUE;
-    } else {
-        handle->bResendFlag = TRUE;
     }
-    return TRUE;
 }
 
 unsigned int ISP_Write(io_handle_t* handle, unsigned char uCmd, unsigned char ext,
@@ -96,7 +103,9 @@ unsigned int ISP_Write(io_handle_t* handle, unsigned char uCmd, unsigned char ex
     handle->m_usCheckSum = Checksum(&(handle->ac_buffer[1]), sizeof(handle->ac_buffer) - 1);
     bRet = handle->m_dev_io.write(dwMilliseconds, handle->ac_buffer);
     if (bRet == FALSE) {
+        handle->bResendFlag = TRUE;
         handle->m_dev_io.close();
+        handle->dev_open = FALSE; 
     }
     return bRet;
 }
@@ -183,6 +192,15 @@ unsigned int ISP_GetDeviceID(io_handle_t* handle)
     return uID;
 }
 
+unsigned int ISP_SetClock(io_handle_t* handle, unsigned int clock)
+{
+    unsigned int ret = FALSE;
+    if (ISP_Write(handle, CMD_UPDATE_CLOCK, NULL, (unsigned char*)&clock, 4, USBCMD_TIMEOUT)) {
+        ret = ISP_Read(handle, NULL, 0, USBCMD_TIMEOUT, NULL, NULL);
+    }
+    return ret;
+}
+
 unsigned int ISP_Resend(io_handle_t* handle, unsigned char* Num, unsigned char* ext)
 {
     unsigned int ret = FALSE;
@@ -193,15 +211,17 @@ unsigned int ISP_Resend(io_handle_t* handle, unsigned char* Num, unsigned char* 
 }
 
 unsigned int Erase_APROM(io_handle_t* handle, unsigned char bsel, unsigned char ext,
-                         unsigned short pcount, unsigned int staddr)
+                         unsigned short pcount, unsigned int staddr, unsigned char chip_type)
 {
-    unsigned char acBuffer[7];
+    unsigned char acBuffer[8];
     acBuffer[0] = 0x6;
     memcpy(&acBuffer[1], &pcount, 2);
     memcpy(&acBuffer[3], &staddr, 4);
-    unsigned int ret = ISP_Write(handle, CMD_ERASE_HUB + bsel, ext, acBuffer, 7, I2CCMD_TIMEOUT);
-    ISP_Read(handle, NULL, 0, I2CCMD_TIMEOUT, NULL, NULL);
-    return ret;
+    acBuffer[7] = chip_type;
+    if (!ISP_Write(handle, CMD_ERASE_HUB + bsel, ext, acBuffer, 8, I2CCMD_TIMEOUT)) {
+        return FALSE;
+    }
+    return ISP_Read(handle, NULL, 0, I2CCMD_TIMEOUT, NULL, NULL);
 }
 
 unsigned int Write_APROM(io_handle_t* handle, unsigned char bsel, unsigned char ext,
@@ -221,10 +241,11 @@ unsigned int Write_APROM(io_handle_t* handle, unsigned char bsel, unsigned char 
     memcpy(&acBuffer[6 + ex_of], data, dcount);
     //printf("dcount = %d\n", dcount);
     //printf("last data: %x\n", acBuffer[5 + ex_of + dcount]);
-    unsigned int ret = ISP_Write(handle, CMD_WRITE_HUB + bsel, ext, acBuffer, dcount + 6 + ex_of,
-                                 I2CCMD_TIMEOUT);
-    ISP_Read(handle, NULL, 0, I2CCMD_TIMEOUT, NULL, NULL);
-    return ret;
+    if (!ISP_Write(handle, CMD_WRITE_HUB + bsel, ext, acBuffer, dcount + 6 + ex_of,
+                   I2CCMD_TIMEOUT)) {
+        return FALSE;
+    }
+    return ISP_Read(handle, NULL, 0, I2CCMD_TIMEOUT, NULL, NULL);
 }
 
 unsigned int Read_APROM(io_handle_t* handle, unsigned char bsel, unsigned char ext,
@@ -266,19 +287,48 @@ unsigned long long int Get_Boot(io_handle_t* handle, unsigned char bsel, unsigne
     unsigned long long int boot_result = 0;
     if (ISP_Write(handle, CMD_GET_HUBBOOT + bsel, bext, NULL, 0, I2CCMD_TIMEOUT)) {
         ret = ISP_Read(handle, (unsigned char*)&boot_result, 5, I2CCMD_TIMEOUT, Num, ext);
+    } else {
+        handle->bResendFlag = TRUE;
     }
     //printf("boot_result = %lld", boot_result);
     return boot_result;
+}
+
+unsigned int Get_FWBuild(io_handle_t* handle, unsigned char bsel, unsigned char bext,
+                         unsigned char* Num, unsigned char* ext)
+{
+    // Relay ISPCMD_ISP_VER(0xA5) to the LDROM device and return its 4-byte build date.
+    // Defaults to 0xFFFFFFFF so an old LDROM FW without this command reads as unsupported.
+    unsigned int build_result = 0xFFFFFFFF;
+    if (ISP_Write(handle, CMD_GET_FWBUILD + bsel, bext, NULL, 0, I2CCMD_TIMEOUT)) {
+        ISP_Read(handle, (unsigned char*)&build_result, 4, I2CCMD_TIMEOUT, Num, ext);
+    }
+    return build_result;
 }
 
 unsigned int Jump_Code(io_handle_t* handle, unsigned char bsel, unsigned char bext,
                        unsigned char boot_select)
 {
     unsigned char acBuffer[1];
+    unsigned char boot_state[5] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+    unsigned char Num = 0;
+    unsigned char ext = 0;
     acBuffer[0] = boot_select;
-    unsigned int ret = ISP_Write(handle, CMD_JUMP_HUB + bsel, bext, acBuffer, 1, I2CCMD_TIMEOUT);
-    ISP_Read(handle, NULL, 0, I2CCMD_TIMEOUT, NULL, NULL);
-    return ret;
+    if (!ISP_Write(handle, CMD_JUMP_HUB + bsel, bext, acBuffer, 1, I2CCMD_TIMEOUT)) {
+        return FALSE;
+    }
+    if (!ISP_Read(handle, boot_state, sizeof(boot_state), I2CCMD_TIMEOUT, &Num, &ext)) {
+        return FALSE;
+    }
+    for (unsigned int i = 0; i < 4; i++) {
+        if ((bsel & (1u << i)) && (!(Num & (1u << i)) || boot_state[i] != boot_select)) {
+            return FALSE;
+        }
+    }
+    if ((bext & 0x01) && (!(ext & 0x01) || boot_state[4] != boot_select)) {
+        return FALSE;
+    }
+    return TRUE;
 }
 
 unsigned long long int Read_Reg(io_handle_t* handle, unsigned char bsel, unsigned char bext,
@@ -301,11 +351,12 @@ unsigned int Write_Reg(io_handle_t* handle, unsigned char bsel, unsigned char be
     acBuffer[1] = write_value;
     acBuffer[2] = 0;
     acBuffer[3] = 0;
-    unsigned int ret = FALSE;
-    unsigned long long int reg_result = 0;
-    ret = ISP_Write(handle, CMD_WRITE_REG + bsel, bext, acBuffer, 4, I2CCMD_TIMEOUT);
-    ISP_Read(handle, NULL, 0, I2CCMD_TIMEOUT, Num, ext);
-    return ret;
+    if (Num != NULL) *Num = 0;
+    if (ext != NULL) *ext = 0;
+    if (!ISP_Write(handle, CMD_WRITE_REG + bsel, bext, acBuffer, 4, I2CCMD_TIMEOUT)) {
+        return FALSE;
+    }
+    return ISP_Read(handle, NULL, 0, I2CCMD_TIMEOUT, Num, ext);
 }
 
 unsigned int Write_Reg_2byte(io_handle_t* handle, unsigned char bsel, unsigned char bext,
@@ -345,20 +396,26 @@ unsigned int Write_Info32(io_handle_t* handle, unsigned char bsel, unsigned char
     acBuffer[0] = pagecnt;
     acBuffer[1] = offset;
     memcpy(&acBuffer[2], data, 32);
-    unsigned int reg_result = 0;
-    unsigned int ret = ISP_Write(handle, CMD_WRITE_INFO32 + bsel, bext, acBuffer, 34, I2CCMD_TIMEOUT);
-    ISP_Read(handle, NULL, 0, I2CCMD_TIMEOUT, Num, ext);
-    return ret;
+    if (Num != NULL) *Num = 0;
+    if (ext != NULL) *ext = 0;
+    if (!ISP_Write(handle, CMD_WRITE_INFO32 + bsel, bext, acBuffer, 34, I2CCMD_TIMEOUT)) {
+        return FALSE;
+    }
+    return ISP_Read(handle, NULL, 0, I2CCMD_TIMEOUT, Num, ext);
 }
 
 unsigned long long int Verify_APROM_Checksum(io_handle_t* handle, unsigned char bsel,
         unsigned char bext, unsigned long int crc32_checksum)
 {
-    unsigned long long int verify;
+    unsigned long long int verify = 0x0101010101ULL;
     unsigned char acBuffer[4];
     memcpy(&acBuffer[0], &crc32_checksum, 4);
     //printf("Checksum = %d\n", crc32_checksum);
-    ISP_Write(handle, CMD_VERIFY_CHECKSUM + bsel, bext, acBuffer, 4, 4 * I2CCMD_TIMEOUT);
-    ISP_Read(handle, (unsigned char*)&verify, 5, USBCMD_TIMEOUT, NULL, NULL);
+    if (!ISP_Write(handle, CMD_VERIFY_CHECKSUM + bsel, bext, acBuffer, 4, 4 * I2CCMD_TIMEOUT)) {
+        return verify;
+    }
+    if (!ISP_Read(handle, (unsigned char*)&verify, 5, 10000, NULL, NULL)) {
+        return 0x0101010101ULL;
+    }
     return verify;
 }

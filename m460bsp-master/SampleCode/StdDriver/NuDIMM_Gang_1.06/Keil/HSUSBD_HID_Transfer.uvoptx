@@ -147,50 +147,34 @@
         <Bp>
           <Number>0</Number>
           <Type>0</Type>
-          <LineNumber>21</LineNumber>
+          <LineNumber>1571</LineNumber>
           <EnabledFlag>1</EnabledFlag>
-          <Address>25230</Address>
+          <Address>22562</Address>
           <ByteObject>0</ByteObject>
           <HtxType>0</HtxType>
           <ManyObjects>0</ManyObjects>
           <SizeOfObject>0</SizeOfObject>
           <BreakByAccess>0</BreakByAccess>
           <BreakIfRCount>1</BreakIfRCount>
-          <Filename>..\i2c_transfer.c</Filename>
+          <Filename>C:\Users\PWHSU0\OneDrive - Nuvoton Technology Corporation\獢\NuDIMM_Gang\m460bsp-master\SampleCode\StdDriver\NuDIMM_Gang_1.06\isp_user.c</Filename>
           <ExecCommand></ExecCommand>
-          <Expression>\\HSUSBD_HID_Transfer\../i2c_transfer.c\21</Expression>
+          <Expression>\\\../isp_user.c\1571</Expression>
         </Bp>
         <Bp>
           <Number>1</Number>
           <Type>0</Type>
-          <LineNumber>215</LineNumber>
+          <LineNumber>286</LineNumber>
           <EnabledFlag>1</EnabledFlag>
-          <Address>892</Address>
+          <Address>33996</Address>
           <ByteObject>0</ByteObject>
           <HtxType>0</HtxType>
           <ManyObjects>0</ManyObjects>
           <SizeOfObject>0</SizeOfObject>
           <BreakByAccess>0</BreakByAccess>
           <BreakIfRCount>1</BreakIfRCount>
-          <Filename>..\..\..\..\Library\Device\Nuvoton\M460\Source\ARM\startup_M460.s</Filename>
+          <Filename>C:\Users\PWHSU0\OneDrive - Nuvoton Technology Corporation\獢\NuDIMM_Gang\m460bsp-master\SampleCode\StdDriver\NuDIMM_Gang_1.06\isp_user.c</Filename>
           <ExecCommand></ExecCommand>
-          <Expression>\\HSUSBD_HID_Transfer\../../../../Library/Device/Nuvoton/M460/Source/ARM/startup_M460.s\215</Expression>
-        </Bp>
-        <Bp>
-          <Number>2</Number>
-          <Type>0</Type>
-          <LineNumber>24</LineNumber>
-          <EnabledFlag>1</EnabledFlag>
-          <Address>0</Address>
-          <ByteObject>0</ByteObject>
-          <HtxType>0</HtxType>
-          <ManyObjects>0</ManyObjects>
-          <SizeOfObject>0</SizeOfObject>
-          <BreakByAccess>0</BreakByAccess>
-          <BreakIfRCount>0</BreakIfRCount>
-          <Filename>..\i2c_transfer.c</Filename>
-          <ExecCommand></ExecCommand>
-          <Expression></Expression>
+          <Expression>\\HSUSBD_HID_Transfer\../isp_user.c\286</Expression>
         </Bp>
       </Breakpoint>
       <WatchWindow1>
@@ -209,7 +193,20 @@
           <WinNumber>1</WinNumber>
           <ItemText>irq_record</ItemText>
         </Ww>
+        <Ww>
+          <count>3</count>
+          <WinNumber>1</WinNumber>
+          <ItemText>I2C_RxData</ItemText>
+        </Ww>
       </WatchWindow1>
+      <MemoryWindow1>
+        <Mm>
+          <WinNumber>1</WinNumber>
+          <SubType>0</SubType>
+          <ItemText>0x20000241</ItemText>
+          <AccSizeX>0</AccSizeX>
+        </Mm>
+      </MemoryWindow1>
       <Tracepoint>
         <THDelay>0</THDelay>
       </Tracepoint>
