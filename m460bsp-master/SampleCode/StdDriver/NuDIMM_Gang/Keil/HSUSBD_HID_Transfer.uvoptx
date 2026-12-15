@@ -156,7 +156,7 @@
           <SizeOfObject>0</SizeOfObject>
           <BreakByAccess>0</BreakByAccess>
           <BreakIfRCount>1</BreakIfRCount>
-          <Filename>C:\Users\PWHSU0\OneDrive - Nuvoton Technology Corporation\獢\NuDIMM_Gang\m460bsp-master\SampleCode\StdDriver\NuDIMM_Gang_1.06\isp_user.c</Filename>
+          <Filename>..\isp_user.c</Filename>
           <ExecCommand></ExecCommand>
           <Expression>\\\../isp_user.c\1571</Expression>
         </Bp>
@@ -172,7 +172,7 @@
           <SizeOfObject>0</SizeOfObject>
           <BreakByAccess>0</BreakByAccess>
           <BreakIfRCount>1</BreakIfRCount>
-          <Filename>C:\Users\PWHSU0\OneDrive - Nuvoton Technology Corporation\獢\NuDIMM_Gang\m460bsp-master\SampleCode\StdDriver\NuDIMM_Gang_1.06\isp_user.c</Filename>
+          <Filename>..\isp_user.c</Filename>
           <ExecCommand></ExecCommand>
           <Expression>\\HSUSBD_HID_Transfer\../isp_user.c\286</Expression>
         </Bp>
