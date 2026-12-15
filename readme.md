@@ -59,13 +59,6 @@ Open the
 with a compatible Arm compiler and Nuvoton device support installed. Keep the
 relative layout between `SampleCode` and `Library` unchanged.
 
-**Configuration caveat:** the Keil project specifies `M463SGCAE`, while the
-retained CMSIS-Toolbox solution specifies `M467HJHAE` and does not list all
-current ISP/I2C/OLED sources. Review the device, source list, include paths, and
-memory settings before using an alternative toolchain or programming hardware.
-The presence of project files does not imply that every configuration is
-validated.
-
 ## License
 
 See [LICENSE](LICENSE). Retain the copyright and license notices supplied with
