@@ -43,8 +43,6 @@ the host application; it does not require the MCU BSP to build.
 
 The active project is
 [NuDIMM_Gang](m460bsp-master/SampleCode/StdDriver/NuDIMM_Gang/).
-The directory name is intentionally version-independent. Use Git history and
-release tags to identify revisions instead of embedding versions in paths.
 
 | Project subdirectory | Purpose |
 | --- | --- |
